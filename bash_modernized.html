@@ -1,0 +1,1122 @@
+bash
+
+cat > /mnt/user-data/outputs/filter_demo.html << 'HTMLEOF'
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AirGuard Metal — Мониторинг выбросов металлургии</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--bg:#f4f6f9;--surface:#ffffff;--surface2:#eef3f8;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);--text:#2c3e50;--muted:#5f6f81;--accent:#2f80ed;--accent-bg:rgba(42,120,214,0.12);--green:#0ca30c;--green-bg:rgba(12,163,12,0.12);--yellow:#eda100;--yellow-bg:rgba(237,161,0,0.12);--red:#e24b4a;--red-bg:rgba(226,75,74,0.12);--purple:#7c3aed;--purple-bg:rgba(124,58,237,0.12);--orange:#ea6c00;--orange-bg:rgba(234,108,0,0.12);--radius:8px;--radius-lg:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-size:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.layout{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:280px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.logo{padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.logo-text{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+.logo-icon{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:3px;padding-left:34px}
+.nav{padding:10px 8px;flex:1;overflow-y:auto}
+.nav-section{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding:10px 10px 4px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--radius);cursor:pointer;font-size:16px;color:var(--muted);transition:all .15s;margin-bottom:1px}
+.nav-item:hover{background:rgba(255,255,255,0.05);color:var(--text)}
+.nav-item.active{background:var(--accent-bg);color:var(--accent)}
+.nav-item i{font-size:15px;width:17px;flex-shrink:0}
+.nav-badge{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:600}
+.nb-red{background:var(--red);color:#fff}
+.nb-yellow{background:var(--yellow);color:#000}
+.sidebar-bottom{padding:10px 8px;border-top:1px solid var(--border)}
+.live-pill{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--green-bg);border-radius:var(--radius);font-size:11px;color:var(--green)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.topbar{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0}
+.page-title{font-size:24px;font-weight:600;color:var(--text)}
+.page-sub{font-size:15px;color:var(--muted);margin-top:1px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--radius);font-size:15px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text);transition:all .15s}
+.btn:hover{background:rgba(255,255,255,0.06)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#1e68c6}
+.btn-danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn i{font-size:13px}
+.content{padding:32px;flex:1}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+.kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:36px;font-weight:700;color:var(--text);line-height:1}
+.kpi-sub{font-size:10px;margin-top:5px;display:flex;align-items:center;gap:3px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:14px}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-title{font-size:18px;font-weight:600;color:var(--text)}
+.card-body{padding:14px}
+.chart-wrap{position:relative;height:210px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid-3{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-weight:500;white-space:nowrap}
+.data-table td{padding:10px 15px;border-bottom:1px solid var(--border);font-size:15px;vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(255,255,255,0.02)}
+.cell-name{font-weight:600;color:var(--text);font-size:13px}
+.cell-sub{font-size:10px;color:var(--muted);margin-top:1px}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--accent-bg);color:var(--accent)}
+.badge-purple{background:var(--purple-bg);color:var(--purple)}
+.badge-orange{background:var(--orange-bg);color:var(--orange)}
+/* BARS */
+.progress{height:6px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle}
+.progress-fill{height:100%;border-radius:3px;transition:width .6s}
+.wear-row{display:flex;align-items:center;gap:7px}
+.wear-bar{flex:1;height:7px;background:rgba(255,255,255,0.07);border-radius:4px;overflow:hidden}
+.wear-fill{height:100%;border-radius:4px;transition:width .5s}
+/* ALERTS */
+.alert-list{display:flex;flex-direction:column;gap:7px}
+.alert{display:flex;gap:9px;padding:9px 11px;border-radius:var(--radius);border:1px solid;align-items:flex-start}
+.alert-crit{background:var(--red-bg);border-color:rgba(226,75,74,0.25)}
+.alert-warn{background:var(--yellow-bg);border-color:rgba(237,161,0,0.25)}
+.alert-info{background:var(--accent-bg);border-color:rgba(42,120,214,0.25)}
+.alert-ok{background:var(--green-bg);border-color:rgba(12,163,12,0.25)}
+.alert-purple{background:var(--purple-bg);border-color:rgba(124,58,237,0.25)}
+.alert i{font-size:14px;margin-top:1px;flex-shrink:0}
+.alert-crit i{color:var(--red)}.alert-warn i{color:var(--yellow)}.alert-info i{color:var(--accent)}.alert-ok i{color:var(--green)}.alert-purple i{color:var(--purple)}
+.alert-text{font-size:12px;color:var(--text);line-height:1.4;flex:1}
+.alert-time{font-size:10px;color:var(--muted);margin-top:2px}
+/* AI BOX */
+.ai-box{background:linear-gradient(135deg,rgba(42,120,214,0.1),rgba(124,58,237,0.08));border:1px solid rgba(42,120,214,0.2);border-radius:var(--radius);padding:11px 13px;margin-top:10px}
+.ai-label{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);font-weight:600;margin-bottom:5px;display:flex;align-items:center;gap:4px}
+.ai-text{font-size:12px;color:var(--text);line-height:1.6}
+/* METAL SPECIFIC */
+.metal-type-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600}
+.metal-ferrous{background:rgba(120,80,40,0.2);color:#c8955a;border:1px solid rgba(200,149,90,0.25)}
+.metal-nonferrous{background:rgba(42,120,214,0.12);color:#5fa8f5;border:1px solid rgba(95,168,245,0.25)}
+.pdk-bar-wrap{display:flex;align-items:center;gap:7px}
+.pdk-bar{flex:1;height:8px;background:rgba(255,255,255,0.07);border-radius:4px;overflow:hidden;min-width:60px}
+.pdk-fill{height:100%;border-radius:4px}
+.pdk-num{font-size:11px;font-weight:600;min-width:42px;text-align:right}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:flex-start;justify-content:center;padding-top:40px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:620px;margin-bottom:40px}
+.modal-header{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface2);z-index:1}
+.modal-title{font-size:14px;font-weight:600}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:2px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px}
+.modal-footer{padding:13px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface2)}
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);padding:7px 10px;color:var(--text);font-size:12px;font-family:inherit;outline:none;transition:border .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+select option{background:var(--surface2)}
+.form-section{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.form-section i{font-size:13px}
+/* TABS */
+.tab-bar{display:flex;gap:2px;margin-bottom:14px;border-bottom:1px solid var(--border)}
+.tab-btn{padding:8px 14px;font-size:12px;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .15s;font-family:inherit}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+/* METALS TABLE in modal */
+.metals-input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metal-input-row{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px}
+.metal-input-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.metal-input-symbol{font-size:10px;color:var(--muted);font-weight:400}
+/* REPORT */
+.report-section{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.report-section-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.report-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px}
+.report-row:last-child{border-bottom:none}
+.report-label{color:var(--muted)}
+.report-val{font-weight:600;color:var(--text)}
+/* CITY */
+.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.city-card{border-radius:var(--radius);padding:16px;text-align:center;border:1px solid}
+.city-card.safe{background:var(--green-bg);border-color:rgba(12,163,12,.3)}
+.city-card.moderate{background:var(--yellow-bg);border-color:rgba(237,161,0,.3)}
+.city-card.high{background:var(--red-bg);border-color:rgba(226,75,74,.3)}
+.city-aqi{font-size:22px;font-weight:700;margin:4px 0}
+.city-card.safe .city-aqi{color:var(--green)}.city-card.moderate .city-aqi{color:var(--yellow)}.city-card.high .city-aqi{color:var(--red)}
+/* MISC */
+.empty{text-align:center;padding:32px;color:var(--muted);font-size:13px}
+.empty i{font-size:30px;display:block;margin-bottom:8px}
+.time-badge{font-size:11px;color:var(--muted);background:rgba(255,255,255,0.05);padding:4px 10px;border-radius:20px;border:1px solid var(--border)}
+.tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;background:rgba(255,255,255,0.07);color:var(--muted);margin-right:2px;white-space:nowrap}
+.action-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:4px 6px;border-radius:var(--radius);transition:all .15s}
+.action-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+.exceed-warning{background:rgba(226,75,74,0.08);border-left:3px solid var(--red);padding:8px 12px;border-radius:0 var(--radius) var(--radius) 0;font-size:11px;color:var(--red);margin-top:6px}
+.norm-label{font-size:9px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+<div class="layout">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-text"><div class="logo-icon">⚙</div>AirGuard</div>
+    <div class="logo-sub">Металлургический мониторинг</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Мониторинг</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><i class="ti ti-dashboard"></i> Дашборд</div>
+    <div class="nav-item" onclick="showPage('pipes',this)"><i class="ti ti-stack-2"></i> Трубы</div>
+    <div class="nav-section">Аналитика</div>
+    <div class="nav-item" onclick="showPage('gases',this)"><i class="ti ti-air"></i> Газы</div>
+    <div class="nav-item" onclick="showPage('metals',this)"><i class="ti ti-atom"></i> Тяжёлые металлы <span class="nav-badge nb-yellow" id="metal-exceed-badge"></span></div>
+    <div class="nav-item" onclick="showPage('filters',this)"><i class="ti ti-filter"></i> Фильтры TiC</div>
+    <div class="nav-section">Отчётность</div>
+    <div class="nav-item" onclick="showPage('report',this)"><i class="ti ti-file-text"></i> Экологический отчёт</div>
+    <div class="nav-item" onclick="showPage('city',this)"><i class="ti ti-building-community"></i> Жители города</div>
+    <div class="nav-item" onclick="showPage('alerts',this)"><i class="ti ti-bell"></i> Оповещения <span class="nav-badge nb-red" id="alert-count"></span></div>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="live-pill"><div class="dot"></div> Live · <span id="clock">--:--:--</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Главная панель</div>
+      <div class="page-sub" id="page-sub">Обзор системы фильтрации</div>
+    </div>
+    <div class="topbar-actions">
+      <span class="time-badge" id="date-badge"></span>
+      <button class="btn" onclick="openAddPipe()"><i class="ti ti-plus"></i> Труба</button>
+      <button class="btn" onclick="openModal('modal-measurement')"><i class="ti ti-air"></i> Газ</button>
+      <button class="btn btn-primary" onclick="openModal('modal-metals')"><i class="ti ti-atom"></i> Металлы</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="content">
+    <div class="kpi-grid" id="kpi-grid"></div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Концентрация газов (до/после фильтра)</span>
+          <div style="display:flex;gap:5px" id="gas-tabs"></div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap"><canvas id="gasChart" role="img" aria-label="Концентрация газов">График.</canvas></div>
+          <div style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:var(--muted)">
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:2px;background:#e24b4a;display:inline-block"></span>До фильтра</span>
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:2px;background:#2a78d6;display:inline-block"></span>После фильтра</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Оповещения</span></div>
+        <div class="card-body" style="padding:10px">
+          <div class="alert-list" id="alert-mini"></div>
+          <div class="ai-box">
+            <div class="ai-label"><i class="ti ti-brain"></i> AI прогноз</div>
+            <div class="ai-text" id="ai-predict">Внесите данные для получения прогноза.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- METALS MINI -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="ti ti-atom" style="color:var(--purple);margin-right:4px"></i>Тяжёлые металлы — последние измерения</span>
+        <button class="btn" onclick="openModal('modal-metals')"><i class="ti ti-plus"></i> Внести</button>
+      </div>
+      <table class="data-table" id="metals-mini-table">
+        <thead><tr><th>Металл</th><th>Тип пр-ва</th><th>До (мкг/м³)</th><th>После (мкг/м³)</th><th>Эффективность</th><th>% от ПДК</th><th>Статус</th></tr></thead>
+        <tbody id="metals-mini-tbody"></tbody>
+      </table>
+      <div class="empty" id="metals-mini-empty"><i class="ti ti-atom"></i>Нет данных по металлам. Нажмите «Металлы» вверху.</div>
+    </div>
+    <!-- PIPES TABLE -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Трубы — статус</span><span class="badge badge-blue" id="pipes-count-badge">0 труб</span></div>
+      <table class="data-table">
+        <thead><tr><th>Труба</th><th>Газ</th><th>Расход</th><th>До / После</th><th>Эффективность</th><th>Износ</th><th>Статус</th></tr></thead>
+        <tbody id="pipes-tbody"></tbody>
+      </table>
+      <div class="empty" id="pipes-empty"><i class="ti ti-stack-2"></i>Нет труб. Добавьте первую.</div>
+    </div>
+  </div>
+
+  <!-- PIPES PAGE -->
+  <div id="page-pipes" class="content" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Управление трубами</span><button class="btn btn-primary" onclick="openAddPipe()"><i class="ti ti-plus"></i> Добавить</button></div>
+      <table class="data-table">
+        <thead><tr><th>Название</th><th>Цех</th><th>Тип пр-ва</th><th>Газ</th><th>Фильтр</th><th>Износ</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="pipes-manage-tbody"></tbody>
+      </table>
+      <div class="empty" id="pipes-manage-empty"><i class="ti ti-stack-2"></i>Нет труб.</div>
+    </div>
+  </div>
+
+  <!-- GASES PAGE -->
+  <div id="page-gases" class="content" style="display:none">
+    <div class="kpi-grid" id="gas-kpi-grid" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">История измерений газов</span><button class="btn" onclick="openModal('modal-measurement')"><i class="ti ti-plus"></i> Внести</button></div>
+      <table class="data-table">
+        <thead><tr><th>Дата/Время</th><th>Труба</th><th>Газ</th><th>До (мкг/м³)</th><th>После (мкг/м³)</th><th>Расход м³/ч</th><th>Давление</th><th>Темп.</th><th>Эффект.</th></tr></thead>
+        <tbody id="measurements-tbody"></tbody>
+      </table>
+      <div class="empty" id="measurements-empty"><i class="ti ti-air"></i>Нет измерений.</div>
+    </div>
+  </div>
+
+  <!-- METALS PAGE -->
+  <div id="page-metals" class="content" style="display:none">
+    <div class="alert alert-purple" style="margin-bottom:14px">
+      <i class="ti ti-atom"></i>
+      <div class="alert-text">
+        <strong>Тяжёлые металлы в выбросах металлургии</strong> — контролируются отдельно согласно ГОСТ Р 50595-93, СанПиН 2.1.6.1032-01 и нормам РК. Цветная металлургия: свинец, цинк, медь, кадмий, мышьяк. Чёрная: хром, никель, марганец, ванадий.
+      </div>
+    </div>
+    <div class="kpi-grid" id="metals-kpi-grid" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Все измерения тяжёлых металлов</span>
+        <button class="btn btn-primary" onclick="openModal('modal-metals')"><i class="ti ti-plus"></i> Внести данные</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Дата</th><th>Труба</th><th>Металл</th><th>Символ</th><th>Тип пр-ва</th><th>До фильтра</th><th>После</th><th>Эффект.</th><th>% от ПДК</th><th>Статус ПДК</th></tr></thead>
+        <tbody id="metals-full-tbody"></tbody>
+      </table>
+      <div class="empty" id="metals-full-empty"><i class="ti ti-atom"></i>Нет данных по металлам.</div>
+    </div>
+    <!-- PDK reference -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Справочник ПДК тяжёлых металлов (мкг/м³)</span></div>
+      <div class="card-body">
+        <table class="data-table" id="pdk-ref-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTERS PAGE -->
+  <div id="page-filters" class="content" style="display:none">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Рекомендованные фильтры TiC для металлургии</span></div>
+        <div class="card-body" style="padding:10px">
+          <div id="filter-recommendation-cards"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Износ по трубам</span></div>
+        <table class="data-table">
+          <thead><tr><th>Труба</th><th>Фильтр</th><th>Износ</th><th>Осталось</th><th>Статус</th></tr></thead>
+          <tbody id="filter-tbody"></tbody>
+        </table>
+        <div class="empty" id="filter-empty"><i class="ti ti-filter"></i>Нет данных.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT PAGE -->
+  <div id="page-report" class="content" style="display:none">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header">
+        <span class="card-title"><i class="ti ti-file-certificate" style="color:var(--accent);margin-right:5px"></i>Экологический отчёт по выбросам</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn" onclick="printReport()"><i class="ti ti-printer"></i> Печать</button>
+          <button class="btn btn-primary" onclick="exportReport()"><i class="ti ti-download"></i> Скачать CSV</button>
+        </div>
+      </div>
+      <div class="card-body" id="report-body"></div>
+    </div>
+  </div>
+
+  <!-- CITY PAGE -->
+  <div id="page-city" class="content" style="display:none">
+    <div class="alert alert-info" style="margin-bottom:14px">
+      <i class="ti ti-info-circle"></i>
+      <div class="alert-text">Публичный модуль — индекс AQI для жителей. Данные агрегируются с датчиков. Тяжёлые металлы учитываются при расчёте AQI.</div>
+    </div>
+    <div class="city-grid" id="city-grid"></div>
+    <div class="card"><div class="card-header"><span class="card-title">Рекомендации населению</span></div><div class="card-body" id="city-recs"></div></div>
+  </div>
+
+  <!-- ALERTS PAGE -->
+  <div id="page-alerts" class="content" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Все оповещения системы</span><span class="badge badge-red" id="alerts-total-badge"></span></div>
+      <div class="card-body"><div class="alert-list" id="all-alerts"></div><div class="empty" id="alerts-empty" style="display:none"><i class="ti ti-bell-off"></i>Нет активных оповещений</div></div>
+    </div>
+  </div>
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODAL: ADD PIPE -->
+<div class="modal-overlay" id="modal-pipe">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Труба / Источник выбросов</span><button class="modal-close" onclick="closeModal('modal-pipe')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <div class="form-section"><i class="ti ti-stack-2"></i>Основные данные</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Название трубы</label><input id="pipe-name" placeholder="Труба №1"></div>
+        <div class="form-group"><label>Цех / Участок</label><input id="pipe-zone" placeholder="Цех A — доменный"></div>
+        <div class="form-group">
+          <label>Тип производства</label>
+          <select id="pipe-industry">
+            <option value="ferrous">Чёрная металлургия</option>
+            <option value="nonferrous">Цветная металлургия</option>
+            <option value="both">Смешанное</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Основной газ-загрязнитель</label>
+          <select id="pipe-gas">
+            <option value="SO2">SO₂ — диоксид серы</option>
+            <option value="NO2">NO₂ — диоксид азота</option>
+            <option value="CO">CO — угарный газ</option>
+            <option value="H2S">H₂S — сероводород</option>
+            <option value="NH3">NH₃ — аммиак</option>
+            <option value="PM25">PM2.5 — пыль</option>
+            <option value="HF">HF — фторводород</option>
+            <option value="HCl">HCl — хлороводород</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Макс. расход (м³/ч)</label><input id="pipe-maxflow" type="number" placeholder="2000"></div>
+        <div class="form-group"><label>Рабочая температура (°C)</label><input id="pipe-temp" type="number" placeholder="250"></div>
+      </div>
+      <div class="form-section"><i class="ti ti-filter"></i>Фильтр TiC</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Название фильтра</label><input id="pipe-fname" placeholder="TiC-001"></div>
+        <div class="form-group"><label>Дата установки</label><input id="pipe-fdate" type="date"></div>
+        <div class="form-group"><label>Срок службы (дни)</label><input id="pipe-flife" type="number" placeholder="180"></div>
+        <div class="form-group"><label>Текущий износ (%)</label><input id="pipe-fwear" type="number" placeholder="0" min="0" max="100"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-pipe')">Отмена</button>
+      <button class="btn btn-primary" onclick="savePipe()"><i class="ti ti-check"></i> Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: GAS MEASUREMENT -->
+<div class="modal-overlay" id="modal-measurement">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Измерение концентрации газа</span><button class="modal-close" onclick="closeModal('modal-measurement')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Труба</label><select id="m-pipe"><option value="">— выберите —</option></select></div>
+        <div class="form-group"><label>Дата и время</label><input id="m-dt" type="datetime-local"></div>
+        <div class="form-group"><label>Газ</label>
+          <select id="m-gas">
+            <option value="SO2">SO₂</option><option value="NO2">NO₂</option><option value="CO">CO</option>
+            <option value="H2S">H₂S</option><option value="NH3">NH₃</option><option value="PM25">PM2.5</option>
+            <option value="HF">HF</option><option value="HCl">HCl</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Расход (м³/ч)</label><input id="m-flow" type="number" placeholder="1200"></div>
+        <div class="form-group"><label>До фильтра (мкг/м³)</label><input id="m-before" type="number" placeholder="150" oninput="calcEff()"></div>
+        <div class="form-group"><label>После фильтра (мкг/м³)</label><input id="m-after" type="number" placeholder="8" oninput="calcEff()"></div>
+        <div class="form-group"><label>Давление (бар)</label><input id="m-pressure" type="number" step="0.1" placeholder="1.2"></div>
+        <div class="form-group"><label>Температура (°C)</label><input id="m-temp" type="number" placeholder="180"></div>
+      </div>
+      <div id="m-eff-preview" style="display:none" class="ai-box">
+        <div class="ai-label"><i class="ti ti-calculator"></i> Расчёт</div>
+        <div class="ai-text" id="m-eff-text"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-measurement')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveMeasurement()"><i class="ti ti-check"></i> Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: HEAVY METALS -->
+<div class="modal-overlay" id="modal-metals">
+  <div class="modal" style="width:680px">
+    <div class="modal-header"><span class="modal-title"><i class="ti ti-atom" style="color:var(--purple);margin-right:6px"></i>Тяжёлые металлы — внести данные</span><button class="modal-close" onclick="closeModal('modal-metals')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="form-group"><label>Труба / источник</label><select id="hm-pipe"><option value="">— выберите —</option></select></div>
+        <div class="form-group"><label>Дата и время</label><input id="hm-dt" type="datetime-local"></div>
+      </div>
+
+      <div class="form-section" style="color:var(--orange)"><i class="ti ti-flame"></i>Чёрная металлургия (Fe, Cr, Ni, Mn, V)</div>
+      <div class="metals-input-grid" id="metals-ferrous-inputs"></div>
+
+      <div class="form-section" style="color:var(--accent);margin-top:16px"><i class="ti ti-circles"></i>Цветная металлургия (Pb, Zn, Cu, Cd, As, Hg)</div>
+      <div class="metals-input-grid" id="metals-nonferrous-inputs"></div>
+
+      <div id="hm-eff-preview" style="display:none;margin-top:12px" class="ai-box">
+        <div class="ai-label"><i class="ti ti-alert-triangle"></i> Превышение ПДК</div>
+        <div class="ai-text" id="hm-eff-text"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-metals')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveMetals()"><i class="ti ti-check"></i> Сохранить все</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA DEFINITIONS
+// ============================================================
+const METALS = [
+  // Чёрная металлургия
+  {key:'Fe',name:'Железо (пыль)',symbol:'Fe',type:'ferrous',pdkSS:0.04*1000,pdkMR:0.1*1000,unit:'мкг/м³',color:'#c8955a'},
+  {key:'Cr',name:'Хром (VI)',symbol:'Cr⁶⁺',type:'ferrous',pdkSS:0.0015*1000,pdkMR:0.0015*1000,unit:'мкг/м³',color:'#c8955a'},
+  {key:'Ni',name:'Никель',symbol:'Ni',type:'ferrous',pdkSS:0.001*1000,pdkMR:0.001*1000,unit:'мкг/м³',color:'#c8955a'},
+  {key:'Mn',name:'Марганец',symbol:'Mn',type:'ferrous',pdkSS:0.001*1000,pdkMR:0.01*1000,unit:'мкг/м³',color:'#c8955a'},
+  {key:'V',name:'Ванадий',symbol:'V',type:'ferrous',pdkSS:0.002*1000,pdkMR:0.002*1000,unit:'мкг/м³',color:'#c8955a'},
+  // Цветная металлургия
+  {key:'Pb',name:'Свинец',symbol:'Pb',type:'nonferrous',pdkSS:0.0003*1000,pdkMR:0.001*1000,unit:'мкг/м³',color:'#5fa8f5'},
+  {key:'Zn',name:'Цинк',symbol:'Zn',type:'nonferrous',pdkSS:0.05*1000,pdkMR:0.05*1000,unit:'мкг/м³',color:'#5fa8f5'},
+  {key:'Cu',name:'Медь',symbol:'Cu',type:'nonferrous',pdkSS:0.001*1000,pdkMR:0.001*1000,unit:'мкг/м³',color:'#5fa8f5'},
+  {key:'Cd',name:'Кадмий',symbol:'Cd',type:'nonferrous',pdkSS:0.0003*1000,pdkMR:0.001*1000,unit:'мкг/м³',color:'#5fa8f5'},
+  {key:'As',name:'Мышьяк',symbol:'As',type:'nonferrous',pdkSS:0.003*1000,pdkMR:0.003*1000,unit:'мкг/м³',color:'#5fa8f5'},
+  {key:'Hg',name:'Ртуть',symbol:'Hg',type:'nonferrous',pdkSS:0.0003*1000,pdkMR:0.0003*1000,unit:'мкг/м³',color:'#5fa8f5'},
+];
+const GASES_MAP = {SO2:'SO₂',NO2:'NO₂',CO:'CO',H2S:'H₂S',NH3:'NH₃',PM25:'PM2.5',HF:'HF',HCl:'HCl'};
+const GAS_PDK = {SO2:500,NO2:200,CO:3000,H2S:8,NH3:200,PM25:35,HF:20,HCl:200};
+const INDUSTRY_LABEL = {ferrous:'Чёрная',nonferrous:'Цветная',both:'Смешанное'};
+
+// STATE
+let pipes = JSON.parse(localStorage.getItem('ag_pipes')||'[]');
+let measurements = JSON.parse(localStorage.getItem('ag_meas')||'[]');
+let metalReadings = JSON.parse(localStorage.getItem('ag_metals')||'[]');
+let editPipeIdx = null;
+let gasChartObj = null;
+let currentGasTab = 'SO2';
+
+function save() {
+  localStorage.setItem('ag_pipes',JSON.stringify(pipes));
+  localStorage.setItem('ag_meas',JSON.stringify(measurements));
+  localStorage.setItem('ag_metals',JSON.stringify(metalReadings));
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function eff(b,a){if(!b||b==0)return 0;return Math.max(0,Math.min(100,(b-a)/b*100));}
+function fmt(n,d=1){return n==null||isNaN(n)?'—':parseFloat(n).toFixed(d);}
+function wearColor(w){return w<50?'var(--green)':w<75?'var(--yellow)':'var(--red)';}
+function pdkPct(val,pdk){return Math.min(200,(val/pdk)*100);}
+function pdkBadge(pct){
+  if(pct>100) return '<span class="badge badge-red"><i class="ti ti-alert-triangle"></i>Превышение ПДК</span>';
+  if(pct>80) return '<span class="badge badge-yellow"><i class="ti ti-clock"></i>Близко к ПДК</span>';
+  return '<span class="badge badge-green"><i class="ti ti-check"></i>В норме</span>';
+}
+function statusBadge(w,e){
+  if(w>=85||e<85) return '<span class="badge badge-red"><i class="ti ti-alert-triangle"></i>Критично</span>';
+  if(w>=60||e<92) return '<span class="badge badge-yellow"><i class="ti ti-clock"></i>Внимание</span>';
+  return '<span class="badge badge-green"><i class="ti ti-check"></i>Норма</span>';
+}
+function daysLeft(p){
+  if(!p.fdate||!p.flife)return 999;
+  const d=Math.floor((new Date()-new Date(p.fdate))/(86400000));
+  return Math.max(0,parseInt(p.flife)-d);
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const PAGE_TITLES = {
+  dashboard:['Главная панель','Обзор системы — металлургический мониторинг'],
+  pipes:['Трубы и источники','Управление источниками выбросов'],
+  gases:['Мониторинг газов','История измерений концентрации'],
+  metals:['Тяжёлые металлы','Контроль выбросов металлов — цветная и чёрная металлургия'],
+  filters:['Фильтры TiC','Состояние и рекомендации'],
+  report:['Экологический отчёт','Сводный отчёт по выбросам для надзорных органов'],
+  city:['Жители города','Публичный индекс качества воздуха'],
+  alerts:['Оповещения','Активные предупреждения и нарушения']
+};
+let activePage='dashboard';
+
+function showPage(page,el){
+  activePage=page;
+  document.querySelectorAll('[id^="page-"]').forEach(e=>e.style.display='none');
+  document.getElementById('page-'+page).style.display='';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('page-title').textContent=PAGE_TITLES[page][0];
+  document.getElementById('page-sub').textContent=PAGE_TITLES[page][1];
+  renderAll();
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('ru-RU');
+  document.getElementById('date-badge').textContent=n.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+}
+setInterval(updateClock,1000);updateClock();
+
+// ============================================================
+// BUILD ALERTS
+// ============================================================
+function buildAlerts(){
+  const al=[];
+  // Gas alerts
+  pipes.forEach(p=>{
+    const ms=measurements.filter(m=>m.pipeId===p.id);
+    const last=ms[ms.length-1];
+    const e=last?eff(last.before,last.after):null;
+    const w=parseFloat(p.fwear)||0;
+    const d=daysLeft(p);
+    if(w>=85)al.push({type:'crit',icon:'ti-alert-triangle',text:`${p.name}: критический износ TiC-фильтра ${fmt(w,0)}%`,time:'Сейчас'});
+    else if(w>=60)al.push({type:'warn',icon:'ti-clock',text:`${p.name}: износ фильтра ${fmt(w,0)}%, осталось ${d} дн.`,time:'Сейчас'});
+    if(e!=null&&e<85)al.push({type:'crit',icon:'ti-trending-down',text:`${p.name}: эффективность фильтрации упала до ${fmt(e)}%`,time:'Посл. измерение'});
+    if(d<14&&d<999)al.push({type:'warn',icon:'ti-calendar',text:`${p.name}: срок службы фильтра истекает через ${d} дн.`,time:'AI прогноз'});
+  });
+  // Metal alerts
+  const lastMetals={};
+  metalReadings.forEach(r=>{
+    r.metals.forEach(m=>{
+      const metal=METALS.find(x=>x.key===m.key);
+      if(!metal)return;
+      const pct=pdkPct(parseFloat(m.after)||0, metal.pdkSS);
+      if(!lastMetals[m.key]||new Date(r.dt)>new Date(lastMetals[m.key].dt))
+        lastMetals[m.key]={...m,dt:r.dt,pct,metal};
+    });
+  });
+  Object.values(lastMetals).forEach(m=>{
+    if(m.pct>100)al.push({type:'crit',icon:'ti-atom',text:`ПРЕВЫШЕНИЕ ПДК: ${m.metal.name} (${m.metal.symbol}) — ${fmt(m.pct,0)}% от нормы (${fmt(parseFloat(m.after))} мкг/м³)`,time:'Тяжёлые металлы'});
+    else if(m.pct>80)al.push({type:'warn',icon:'ti-atom',text:`${m.metal.name}: ${fmt(m.pct,0)}% от ПДК — приближается к норме`,time:'Тяжёлые металлы'});
+  });
+  if(!al.length)al.push({type:'ok',icon:'ti-check',text:'Все системы работают в штатном режиме',time:'Сейчас'});
+  return al;
+}
+
+// ============================================================
+// RENDER KPI
+// ============================================================
+function renderKPI(){
+  const totalPipes=pipes.length;
+  const msWithData=pipes.filter(p=>measurements.some(m=>m.pipeId===p.id));
+  const avgEff=msWithData.length?msWithData.reduce((s,p)=>{
+    const ms=measurements.filter(m=>m.pipeId===p.id);
+    const last=ms[ms.length-1];
+    return s+eff(last.before,last.after);
+  },0)/msWithData.length:0;
+  const critCount=pipes.filter(p=>parseFloat(p.fwear)>=85).length;
+  const metalExceed=metalReadings.reduce((cnt,r)=>{
+    return cnt+r.metals.filter(m=>{
+      const metal=METALS.find(x=>x.key===m.key);
+      return metal&&pdkPct(parseFloat(m.after)||0,metal.pdkSS)>100;
+    }).length;
+  },0);
+
+  // Update badges
+  const al=buildAlerts().filter(a=>a.type==='crit').length;
+  document.getElementById('alert-count').textContent=al||'';
+  const me=metalReadings.reduce((cnt,r)=>cnt+r.metals.filter(m=>{const mt=METALS.find(x=>x.key===m.key);return mt&&pdkPct(parseFloat(m.after)||0,mt.pdkSS)>100;}).length,0);
+  document.getElementById('metal-exceed-badge').textContent=me||'';
+
+  document.getElementById('kpi-grid').innerHTML=`
+    <div class="kpi-card"><div class="kpi-label">Активных труб</div><div class="kpi-val">${totalPipes}</div><div class="kpi-sub" style="color:var(--muted)"><i class="ti ti-stack-2"></i> Под мониторингом</div></div>
+    <div class="kpi-card"><div class="kpi-label">Ср. эффективность</div><div class="kpi-val" style="color:${avgEff>90?'var(--green)':avgEff>80?'var(--yellow)':'var(--red)'}">${fmt(avgEff)}%</div><div class="kpi-sub" style="color:var(--muted)">Цель: 90%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Замена фильтров</div><div class="kpi-val" style="color:${critCount>0?'var(--red)':'var(--green)'}">${critCount}</div><div class="kpi-sub" style="color:${critCount>0?'var(--red)':'var(--muted)'}">Требует внимания</div></div>
+    <div class="kpi-card"><div class="kpi-label">Превышений ПДК</div><div class="kpi-val" style="color:${metalExceed>0?'var(--red)':'var(--green)'}">${metalExceed}</div><div class="kpi-sub" style="color:${metalExceed>0?'var(--red)':'var(--muted)'}">По тяжёлым металлам</div></div>
+    <div class="kpi-card"><div class="kpi-label">Измерений</div><div class="kpi-val">${measurements.length+metalReadings.reduce((s,r)=>s+r.metals.length,0)}</div><div class="kpi-sub" style="color:var(--muted)">В базе данных</div></div>
+  `;
+}
+
+// ============================================================
+// RENDER PIPES TABLE
+// ============================================================
+function renderPipesTable(){
+  const tbody=document.getElementById('pipes-tbody');
+  const empty=document.getElementById('pipes-empty');
+  const badge=document.getElementById('pipes-count-badge');
+  const mt=document.getElementById('pipes-manage-tbody');
+  const me=document.getElementById('pipes-manage-empty');
+  if(!pipes.length){tbody.innerHTML='';mt.innerHTML='';empty.style.display='';me.style.display='';badge.textContent='0 труб';return;}
+  empty.style.display='none';me.style.display='none';
+  badge.textContent=pipes.length+' труб';
+  const row=p=>{
+    const ms=measurements.filter(m=>m.pipeId===p.id);
+    const last=ms[ms.length-1];
+    const e=last?eff(last.before,last.after):null;
+    const w=parseFloat(p.fwear)||0;
+    return `<tr>
+      <td><div class="cell-name">${p.name}</div><div class="cell-sub">${p.zone||''} · ${INDUSTRY_LABEL[p.industry]||''}</div></td>
+      <td><span class="tag">${GASES_MAP[p.gas]||p.gas}</span></td>
+      <td>${last?fmt(last.flow,0)+' м³/ч':'—'}</td>
+      <td>${last?fmt(last.before)+' / '+fmt(last.after)+' мкг':'—'}</td>
+      <td>${e!=null?`<span style="font-weight:600;color:${e>90?'var(--accent)':'var(--yellow)'}">${fmt(e)}%</span>`:'—'}</td>
+      <td><div class="wear-row"><div class="wear-bar"><div class="wear-fill" style="width:${w}%;background:${wearColor(w)}"></div></div><span style="font-size:11px;font-weight:600;color:${wearColor(w)};min-width:32px">${fmt(w,0)}%</span></div></td>
+      <td>${statusBadge(w,e??100)}</td>
+    </tr>`;
+  };
+  tbody.innerHTML=pipes.map(row).join('');
+  mt.innerHTML=pipes.map((p,i)=>`<tr>
+    <td><div class="cell-name">${p.name}</div></td>
+    <td>${p.zone||'—'}</td>
+    <td><span class="metal-type-tag ${p.industry==='ferrous'?'metal-ferrous':'metal-nonferrous'}">${INDUSTRY_LABEL[p.industry]||'—'}</span></td>
+    <td><span class="tag">${GASES_MAP[p.gas]||p.gas}</span></td>
+    <td>${p.fname||'—'}</td>
+    <td><div class="wear-row" style="width:120px"><div class="wear-bar"><div class="wear-fill" style="width:${parseFloat(p.fwear)||0}%;background:${wearColor(parseFloat(p.fwear)||0)}"></div></div><span style="font-size:11px;color:${wearColor(parseFloat(p.fwear)||0)}">${fmt(parseFloat(p.fwear)||0,0)}%</span></div></td>
+    <td>${statusBadge(parseFloat(p.fwear)||0,100)}</td>
+    <td><button class="action-btn" onclick="editPipe(${i})"><i class="ti ti-edit"></i></button><button class="action-btn" onclick="deletePipe(${i})" style="color:var(--red)"><i class="ti ti-trash"></i></button></td>
+  </tr>`).join('');
+}
+
+// ============================================================
+// RENDER METALS
+// ============================================================
+function renderMetals(){
+  const tbody=document.getElementById('metals-mini-tbody');
+  const empty=document.getElementById('metals-mini-empty');
+  const fbody=document.getElementById('metals-full-tbody');
+  const fempty=document.getElementById('metals-full-empty');
+  // Build last reading per metal
+  const lastByMetal={};
+  metalReadings.forEach(r=>{
+    r.metals.forEach(m=>{
+      if(!lastByMetal[m.key]||new Date(r.dt)>new Date(lastByMetal[m.key]._dt))
+        lastByMetal[m.key]={...m,_dt:r.dt,_pipeId:r.pipeId};
+    });
+  });
+  const metalEntries=Object.values(lastByMetal);
+  if(!metalEntries.length){tbody.innerHTML='';empty.style.display='';fbody.innerHTML='';fempty.style.display='';
+  }else{
+    empty.style.display='none';fempty.style.display='none';
+    const makeRow=(m,showDate,dt)=>{
+      const metal=METALS.find(x=>x.key===m.key);
+      if(!metal)return '';
+      const b=parseFloat(m.before)||0,a=parseFloat(m.after)||0;
+      const e=eff(b,a);
+      const pct=pdkPct(a,metal.pdkSS);
+      const pctColor=pct>100?'var(--red)':pct>80?'var(--yellow)':'var(--green)';
+      const pipeObj=pipes.find(p=>p.id===m._pipeId);
+      return `<tr>
+        ${showDate?`<td style="font-size:10px;color:var(--muted)">${dt?new Date(dt).toLocaleString('ru-RU'):''}</td>`:''}
+        ${showDate?`<td>${pipeObj?pipeObj.name:'—'}</td>`:''}
+        <td><div class="cell-name">${metal.name}</div></td>
+        <td style="font-size:12px;font-weight:600;color:${metal.type==='ferrous'?'#c8955a':'#5fa8f5'}">${metal.symbol}</td>
+        <td><span class="metal-type-tag ${metal.type==='ferrous'?'metal-ferrous':'metal-nonferrous'}">${metal.type==='ferrous'?'Чёрная':'Цветная'}</span></td>
+        <td>${fmt(b)} мкг</td>
+        <td>${fmt(a)} мкг</td>
+        <td><span style="font-weight:600;color:${e>90?'var(--green)':e>80?'var(--yellow)':'var(--red)'}">${fmt(e)}%</span></td>
+        <td><div class="pdk-bar-wrap"><div class="pdk-bar"><div class="pdk-fill" style="width:${Math.min(100,pct)}%;background:${pctColor}"></div></div><span class="pdk-num" style="color:${pctColor}">${fmt(pct,0)}%</span></div></td>
+        <td>${pdkBadge(pct)}</td>
+      </tr>`;
+    };
+    tbody.innerHTML=metalEntries.map(m=>makeRow(m,false,null)).join('');
+
+    // Full table
+    const allRows=[];
+    metalReadings.slice().reverse().forEach(r=>{
+      r.metals.forEach(m=>{
+        if(parseFloat(m.before)||parseFloat(m.after))
+          allRows.push({...m,_dt:r.dt,_pipeId:r.pipeId});
+      });
+    });
+    fbody.innerHTML=allRows.map(m=>makeRow(m,true,m._dt)).join('');
+  }
+
+  // KPI for metals page
+  const exceeds=metalEntries.filter(m=>{const mt=METALS.find(x=>x.key===m.key);return mt&&pdkPct(parseFloat(m.after)||0,mt.pdkSS)>100;}).length;
+  const mostDangerous=metalEntries.sort((a,b)=>{
+    const ma=METALS.find(x=>x.key===a.key),mb=METALS.find(x=>x.key===b.key);
+    return (ma?pdkPct(parseFloat(a.after)||0,ma.pdkSS):0)-(mb?pdkPct(parseFloat(b.after)||0,mb.pdkSS):0);
+  }).reverse()[0];
+  document.getElementById('metals-kpi-grid').innerHTML=`
+    <div class="kpi-card"><div class="kpi-label">Металлов измерено</div><div class="kpi-val">${metalEntries.length}</div><div class="kpi-sub" style="color:var(--muted)">Видов в базе</div></div>
+    <div class="kpi-card"><div class="kpi-label">Превышение ПДК</div><div class="kpi-val" style="color:${exceeds>0?'var(--red)':'var(--green)'}">${exceeds}</div><div class="kpi-sub" style="color:${exceeds>0?'var(--red)':'var(--muted)'}">${exceeds>0?'Требует мер':'В норме'}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Самый опасный</div><div class="kpi-val" style="font-size:18px;color:var(--purple)">${mostDangerous?METALS.find(x=>x.key===mostDangerous.key)?.symbol:'—'}</div><div class="kpi-sub" style="color:var(--muted)">${mostDangerous?METALS.find(x=>x.key===mostDangerous.key)?.name:'Нет данных'}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Всего измерений</div><div class="kpi-val">${metalReadings.reduce((s,r)=>s+r.metals.length,0)}</div><div class="kpi-sub" style="color:var(--muted)">Записей в базе</div></div>
+  `;
+
+  // PDK Reference table
+  document.getElementById('pdk-ref-table').innerHTML=`
+    <thead><tr><th>Металл</th><th>Символ</th><th>Тип пр-ва</th><th>ПДК сс (мкг/м³)</th><th>ПДК мр (мкг/м³)</th><th>Класс опасности</th></tr></thead>
+    <tbody>${METALS.map(m=>`<tr>
+      <td class="cell-name">${m.name}</td>
+      <td style="font-weight:700;color:${m.type==='ferrous'?'#c8955a':'#5fa8f5'}">${m.symbol}</td>
+      <td><span class="metal-type-tag ${m.type==='ferrous'?'metal-ferrous':'metal-nonferrous'}">${m.type==='ferrous'?'Чёрная':'Цветная'}</span></td>
+      <td style="font-weight:600">${fmt(m.pdkSS,4)}</td>
+      <td>${fmt(m.pdkMR,4)}</td>
+      <td>${m.key==='Pb'||m.key==='Cd'||m.key==='Hg'||m.key==='As'?'<span class="badge badge-red">I — чрезвычайно опасный</span>':m.key==='Cr'||m.key==='Ni'?'<span class="badge badge-orange">II — высоко опасный</span>':'<span class="badge badge-yellow">III — умеренно опасный</span>'}</td>
+    </tr>`).join('')}</tbody>
+  `;
+}
+
+// ============================================================
+// RENDER GAS CHART
+// ============================================================
+function renderGasChart(){
+  const gasKeys=Object.keys(GASES_MAP);
+  document.getElementById('gas-tabs').innerHTML=gasKeys.map(g=>
+    `<button onclick="switchGas('${g}',this)" style="padding:3px 9px;border-radius:var(--radius);border:1px solid ${g===currentGasTab?'var(--accent)':'var(--border2)'};background:transparent;color:${g===currentGasTab?'var(--accent)':'var(--muted)'};cursor:pointer;font-size:11px;transition:all .15s" id="gtab-${g}">${GASES_MAP[g]}</button>`
+  ).join('');
+  const ms=measurements.filter(m=>m.gas===currentGasTab).slice(-12);
+  const ctx=document.getElementById('gasChart').getContext('2d');
+  if(gasChartObj){gasChartObj.destroy();gasChartObj=null;}
+  const labels=ms.length?ms.map(m=>new Date(m.dt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})):['Нет данных'];
+  gasChartObj=new Chart(ctx,{type:'line',data:{labels,datasets:[
+    {label:'До',data:ms.map(m=>parseFloat(m.before)),borderColor:'#e24b4a',backgroundColor:'rgba(226,75,74,0.06)',borderWidth:2,pointRadius:3,tension:.4,fill:true},
+    {label:'После',data:ms.map(m=>parseFloat(m.after)),borderColor:'#2a78d6',backgroundColor:'rgba(42,120,214,0.06)',borderWidth:2,pointRadius:3,tension:.4,fill:true,borderDash:[5,4]},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+    scales:{x:{ticks:{color:'#7d8590',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#7d8590',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},title:{display:true,text:'мкг/м³',color:'#7d8590',font:{size:10}}}}}});
+}
+function switchGas(g,el){currentGasTab=g;renderGasChart();}
+
+// ============================================================
+// RENDER GAS MEASUREMENTS TABLE
+// ============================================================
+function renderGasMeasurements(){
+  const tbody=document.getElementById('measurements-tbody');
+  const empty=document.getElementById('measurements-empty');
+  const gasKpi=document.getElementById('gas-kpi-grid');
+  if(!measurements.length){tbody.innerHTML='';empty.style.display='';gasKpi.innerHTML='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=[...measurements].reverse().map(m=>{
+    const p=pipes.find(x=>x.id===m.pipeId);
+    const e=eff(m.before,m.after);
+    return `<tr>
+      <td style="font-size:10px;color:var(--muted)">${new Date(m.dt).toLocaleString('ru-RU')}</td>
+      <td>${p?p.name:'—'}</td>
+      <td><span class="tag">${GASES_MAP[m.gas]||m.gas}</span></td>
+      <td>${fmt(m.before)}</td><td>${fmt(m.after)}</td>
+      <td>${fmt(m.flow,0)}</td><td>${fmt(m.pressure,1)} бар</td><td>${fmt(m.temp,0)}°C</td>
+      <td><span style="font-weight:600;color:${e>90?'var(--green)':e>80?'var(--yellow)':'var(--red)'}">${fmt(e)}%</span></td>
+    </tr>`;
+  }).join('');
+  const gasKeys=['SO2','NO2','CO','PM25'];
+  gasKpi.innerHTML=gasKeys.map(g=>{
+    const ms=measurements.filter(m=>m.gas===g);
+    const last=ms[ms.length-1];
+    const e=last?eff(last.before,last.after):null;
+    return `<div class="kpi-card"><div class="kpi-label">${GASES_MAP[g]}</div><div class="kpi-val" style="font-size:20px">${last?fmt(last.after)+' мкг':'—'}</div><div class="kpi-sub" style="color:${e==null?'var(--muted)':e>90?'var(--green)':'var(--yellow)'}">${e!=null?'Эффект. '+fmt(e)+'%':'Нет данных'}</div></div>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER FILTERS PAGE
+// ============================================================
+function renderFiltersPage(){
+  const recs=[
+    {name:'TiC Ultra-S',target:'Чёрная металлургия',desc:'SO₂, NO₂, оксиды хрома, соединения никеля',eff:97,life:'180 дней'},
+    {name:'TiC Non-Fe Pro',target:'Цветная металлургия',desc:'Pb, Zn, Cu, Cd, As, Hg — тяжёлые металлы',eff:99,life:'150 дней'},
+    {name:'TiC Combo PM',target:'Оба типа',desc:'PM2.5/PM10, конденсат металлов, смешанные выбросы',eff:95,life:'120 дней'},
+    {name:'TiC HF Resist',target:'Цветная (Al, Cu)',desc:'HF, HCl, фторсодержащие соединения',eff:96,life:'160 дней'},
+  ];
+  document.getElementById('filter-recommendation-cards').innerHTML=recs.map(r=>`
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:13px;font-weight:600">${r.name}</span>
+        <span class="badge badge-blue">${r.target}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:7px">${r.desc}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="progress" style="flex:1"><div class="progress-fill" style="width:${r.eff}%;background:var(--accent)"></div></div>
+        <span style="font-size:11px;color:var(--accent);font-weight:600">${r.eff}% · ${r.life}</span>
+      </div>
+    </div>
+  `).join('');
+  const tbody=document.getElementById('filter-tbody');
+  const empty=document.getElementById('filter-empty');
+  if(!pipes.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=pipes.map(p=>{
+    const w=parseFloat(p.fwear)||0;
+    const d=daysLeft(p);
+    return `<tr>
+      <td><div class="cell-name">${p.name}</div><div class="cell-sub">${INDUSTRY_LABEL[p.industry]||''}</div></td>
+      <td>${p.fname||'—'}</td>
+      <td><div class="wear-row"><div class="wear-bar"><div class="wear-fill" style="width:${w}%;background:${wearColor(w)}"></div></div><span style="font-size:11px;font-weight:600;color:${wearColor(w)};min-width:32px">${fmt(w,0)}%</span></div></td>
+      <td style="font-weight:600;color:${d<14?'var(--red)':d<30?'var(--yellow)':'var(--text)'}">${d===999?'—':d+' дн.'}</td>
+      <td>${statusBadge(w,100)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER REPORT
+// ============================================================
+function renderReport(){
+  const totalMeas=measurements.length;
+  const avgEff=totalMeas?measurements.reduce((s,m)=>s+eff(m.before,m.after),0)/totalMeas:0;
+  const metalExceeds=[];
+  metalReadings.forEach(r=>r.metals.forEach(m=>{
+    const metal=METALS.find(x=>x.key===m.key);
+    if(metal&&pdkPct(parseFloat(m.after)||0,metal.pdkSS)>100)metalExceeds.push({...m,metal,dt:r.dt});
+  }));
+  const wornFilters=pipes.filter(p=>parseFloat(p.fwear)>=60);
+
+  document.getElementById('report-body').innerHTML=`
+    <div class="report-section">
+      <div class="report-section-title"><i class="ti ti-building-factory-2" style="color:var(--accent)"></i>Общие сведения</div>
+      <div class="report-row"><span class="report-label">Предприятие</span><span class="report-val">Металлургический комбинат</span></div>
+      <div class="report-row"><span class="report-label">Период отчёта</span><span class="report-val">${new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</span></div>
+      <div class="report-row"><span class="report-label">Источников выбросов</span><span class="report-val">${pipes.length} труб</span></div>
+      <div class="report-row"><span class="report-label">Измерений газов</span><span class="report-val">${totalMeas}</span></div>
+      <div class="report-row"><span class="report-label">Средняя эффективность фильтрации</span><span class="report-val" style="color:${avgEff>90?'var(--green)':'var(--yellow)'}">${fmt(avgEff)}%</span></div>
+    </div>
+    <div class="report-section">
+      <div class="report-section-title"><i class="ti ti-atom" style="color:var(--purple)"></i>Тяжёлые металлы — сводка</div>
+      ${METALS.map(metal=>{
+        const readings=metalReadings.flatMap(r=>r.metals.filter(m=>m.key===metal.key));
+        const lastR=readings[readings.length-1];
+        const afterVal=lastR?parseFloat(lastR.after)||0:null;
+        const pct=afterVal!=null?pdkPct(afterVal,metal.pdkSS):null;
+        return `<div class="report-row">
+          <span class="report-label">${metal.name} (${metal.symbol})<br><span style="font-size:10px">ПДК сс: ${fmt(metal.pdkSS,4)} мкг/м³</span></span>
+          <span class="report-val" style="text-align:right">
+            ${afterVal!=null?`${fmt(afterVal)} мкг/м³ · ${pdkBadge(pct)}`:'<span style="color:var(--muted);font-size:12px">Нет данных</span>'}
+          </span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${metalExceeds.length?`<div class="report-section" style="border-color:rgba(226,75,74,0.3)">
+      <div class="report-section-title"><i class="ti ti-alert-triangle" style="color:var(--red)"></i>Нарушения нормативов ПДК</div>
+      ${metalExceeds.map(m=>`<div class="report-row">
+        <span class="report-label">${m.metal.name} · ${new Date(m.dt).toLocaleDateString('ru-RU')}</span>
+        <span class="report-val" style="color:var(--red)">Превышение в ${fmt(pdkPct(parseFloat(m.after)||0,m.metal.pdkSS),1)}% от ПДК</span>
+      </div>`).join('')}
+    </div>`:''}
+    <div class="report-section">
+      <div class="report-section-title"><i class="ti ti-filter" style="color:var(--accent)"></i>Состояние фильтров TiC</div>
+      ${pipes.map(p=>`<div class="report-row">
+        <span class="report-label">${p.name} · ${p.fname||'Фильтр не задан'}</span>
+        <span class="report-val">${statusBadge(parseFloat(p.fwear)||0,100)} · Износ ${fmt(parseFloat(p.fwear)||0,0)}%</span>
+      </div>`).join('')||'<div style="color:var(--muted);font-size:12px;padding:8px 0">Нет данных</div>'}
+    </div>
+    <div class="report-section">
+      <div class="report-section-title"><i class="ti ti-gavel" style="color:var(--yellow)"></i>Заключение</div>
+      <div style="font-size:12px;color:var(--text);line-height:1.7">
+        ${metalExceeds.length?`<span style="color:var(--red);font-weight:600">⚠ Выявлено ${metalExceeds.length} случаев превышения ПДК по тяжёлым металлам. Требуется немедленное принятие мер согласно ст. 247 Экологического кодекса РК.</span><br><br>`:''}
+        ${avgEff<90?`<span style="color:var(--yellow)">⚠ Средняя эффективность фильтрации (${fmt(avgEff)}%) ниже нормативного значения 90%.</span><br><br>`:''}
+        ${wornFilters.length?`<span style="color:var(--yellow)">⚠ ${wornFilters.length} фильтр(а) требуют плановой замены (износ >60%).</span><br><br>`:''}
+        ${!metalExceeds.length&&avgEff>=90&&!wornFilters.length?'<span style="color:var(--green)">✓ Все показатели соответствуют нормативным требованиям. Система фильтрации работает в штатном режиме.</span>':''}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// RENDER ALERTS
+// ============================================================
+function renderAlerts(){
+  const al=buildAlerts();
+  const critCount=al.filter(a=>a.type==='crit').length;
+  document.getElementById('alert-count').textContent=critCount||'';
+  document.getElementById('alerts-total-badge').textContent=al.length+' событий';
+
+  const html=al.map(a=>`<div class="alert alert-${a.type}"><i class="ti ${a.icon}"></i><div style="flex:1"><div class="alert-text">${a.text}</div><div class="alert-time">${a.time}</div></div></div>`).join('');
+  document.getElementById('alert-mini').innerHTML=al.slice(0,3).map(a=>`<div class="alert alert-${a.type}"><i class="ti ${a.icon}"></i><div><div class="alert-text">${a.text}</div><div class="alert-time">${a.time}</div></div></div>`).join('');
+  document.getElementById('all-alerts').innerHTML=html;
+  document.getElementById('alerts-empty').style.display=al.length?'none':'';
+
+  // AI predict
+  const wornP=pipes.filter(p=>parseFloat(p.fwear)>50).sort((a,b)=>b.fwear-a.fwear);
+  const metalExcP=metalReadings.flatMap(r=>r.metals).filter(m=>{const mt=METALS.find(x=>x.key===m.key);return mt&&pdkPct(parseFloat(m.after)||0,mt.pdkSS)>80;});
+  let pred='Система работает в норме. Замена фильтров не требуется в ближайшие 30 дней.';
+  if(metalExcP.length){const mt=METALS.find(x=>x.key===metalExcP[0].key);pred=`Обнаружено превышение ПДК по ${mt?.name||'металлу'}. Рекомендована внеплановая проверка фильтра и датчиков. Возможна неисправность системы фильтрации.`;}
+  else if(wornP.length){const p=wornP[0];pred=`Фильтр ${p.fname||p.name} (${fmt(parseFloat(p.fwear)||0,0)}% износ): рекомендуем замену через ${Math.max(0,daysLeft(p)-7)} дн. — до плановой даты, пока эффективность не упала.`;}
+  document.getElementById('ai-predict').textContent=pred;
+}
+
+// ============================================================
+// RENDER CITY
+// ============================================================
+function renderCity(){
+  const zones=[{name:'Северный р-н',idx:0},{name:'Центральный',idx:1},{name:'Южный р-н',idx:2}];
+  const metalPenalty=metalReadings.flatMap(r=>r.metals).reduce((sum,m)=>{
+    const mt=METALS.find(x=>x.key===m.key);
+    return sum+(mt?pdkPct(parseFloat(m.after)||0,mt.pdkSS)/100:0);
+  },0)*15;
+  const baseAQI=measurements.length?(()=>{const last=measurements[measurements.length-1];return Math.max(10,100-eff(last.before,last.after));})():30;
+  const aqi=Math.min(200,Math.round(baseAQI+metalPenalty));
+  const zones2=zones.map((z,i)=>({...z,aqi:Math.max(10,aqi+[-5,0,8][i]+Math.round(Math.random()*5))}));
+  document.getElementById('city-grid').innerHTML=zones2.map(z=>{
+    const cls=z.aqi<50?'safe':z.aqi<100?'moderate':'high';
+    const lbl=z.aqi<50?'Безопасно':z.aqi<100?'Умеренное загрязнение':'Высокое загрязнение';
+    return `<div class="city-card ${cls}"><div style="font-size:26px;margin-bottom:6px">${z.aqi<50?'🟢':z.aqi<100?'🟡':'🔴'}</div><div style="font-size:12px;font-weight:600">${z.name}</div><div class="city-aqi">${z.aqi}</div><div style="font-size:10px;color:var(--muted)">AQI · ${lbl}</div></div>`;
+  }).join('');
+  const maxAQI=Math.max(...zones2.map(z=>z.aqi));
+  document.getElementById('city-recs').innerHTML=maxAQI<50
+    ?'<div class="alert alert-ok"><i class="ti ti-check"></i><div class="alert-text">Воздух чистый. Прогулки безопасны. Промышленные фильтры работают эффективно.</div></div>'
+    :maxAQI<100
+    ?'<div class="alert alert-warn"><i class="ti ti-alert-circle"></i><div class="alert-text">Повышенное загрязнение. Людям с заболеваниями дыхательных путей рекомендуется ограничить пребывание на улице. Возможно присутствие металлической пыли.</div></div>'
+    :'<div class="alert alert-crit"><i class="ti ti-alert-triangle"></i><div class="alert-text"><strong>Высокий уровень загрязнения.</strong> Закройте окна. Используйте маски FFP2/FFP3. Детям и пожилым — не выходить. Возможно превышение ПДК по тяжёлым металлам.</div></div>';
+}
+
+// ============================================================
+// MODALS: PIPE
+// ============================================================
+function openAddPipe(idx=null){
+  editPipeIdx=idx;
+  const p=idx!=null?pipes[idx]:null;
+  document.getElementById('pipe-name').value=p?.name||'';
+  document.getElementById('pipe-zone').value=p?.zone||'';
+  document.getElementById('pipe-industry').value=p?.industry||'ferrous';
+  document.getElementById('pipe-gas').value=p?.gas||'SO2';
+  document.getElementById('pipe-maxflow').value=p?.maxflow||'';
+  document.getElementById('pipe-temp').value=p?.temp||'';
+  document.getElementById('pipe-fname').value=p?.fname||'';
+  document.getElementById('pipe-fdate').value=p?.fdate||new Date().toISOString().slice(0,10);
+  document.getElementById('pipe-flife').value=p?.flife||180;
+  document.getElementById('pipe-fwear').value=p?.fwear||0;
+  openModal('modal-pipe');
+}
+function editPipe(i){openAddPipe(i);}
+function deletePipe(i){if(confirm('Удалить трубу «'+pipes[i].name+'»?')){pipes.splice(i,1);save();renderAll();}}
+function savePipe(){
+  const p={id:editPipeIdx!=null?pipes[editPipeIdx].id:'pipe-'+Date.now(),name:document.getElementById('pipe-name').value||'Труба',zone:document.getElementById('pipe-zone').value,industry:document.getElementById('pipe-industry').value,gas:document.getElementById('pipe-gas').value,maxflow:document.getElementById('pipe-maxflow').value,temp:document.getElementById('pipe-temp').value,fname:document.getElementById('pipe-fname').value,fdate:document.getElementById('pipe-fdate').value,flife:document.getElementById('pipe-flife').value,fwear:document.getElementById('pipe-fwear').value};
+  if(editPipeIdx!=null)pipes[editPipeIdx]=p;else pipes.push(p);
+  save();closeModal('modal-pipe');renderAll();
+}
+
+// ============================================================
+// MODALS: GAS MEASUREMENT
+// ============================================================
+function calcEff(){
+  const b=parseFloat(document.getElementById('m-before').value);
+  const a=parseFloat(document.getElementById('m-after').value);
+  if(b&&!isNaN(b)&&a!=null&&!isNaN(a)){
+    const e=eff(b,a);
+    document.getElementById('m-eff-preview').style.display='';
+    document.getElementById('m-eff-text').innerHTML=`Эффективность: <strong>${fmt(e)}%</strong> · Удалено: ${fmt(b-a)} мкг/м³ · ${e>95?'🟢 Отлично':e>90?'🟡 Хорошо':e>80?'🟠 Удовлетворительно':'🔴 Требует внимания'}`;
+  }
+}
+function saveMeasurement(){
+  const pipeId=document.getElementById('m-pipe').value;
+  if(!pipeId){alert('Выберите трубу');return;}
+  const m={id:'m-'+Date.now(),pipeId,dt:document.getElementById('m-dt').value||new Date().toISOString(),gas:document.getElementById('m-gas').value,before:document.getElementById('m-before').value,after:document.getElementById('m-after').value,flow:document.getElementById('m-flow').value,pressure:document.getElementById('m-pressure').value,temp:document.getElementById('m-temp').value};
+  const pipe=pipes.find(p=>p.id===pipeId);
+  if(pipe){const e=eff(m.before,m.after);const inc=(100/parseInt(pipe.flife||180))*0.4;pipe.fwear=Math.min(100,(parseFloat(pipe.fwear)||0)+inc).toFixed(1);}
+  measurements.push(m);save();closeModal('modal-measurement');renderAll();
+}
+
+// ============================================================
+// MODALS: HEAVY METALS
+// ============================================================
+function buildMetalInputs(){
+  ['ferrous','nonferrous'].forEach(type=>{
+    const metals=METALS.filter(m=>m.type===type);
+    document.getElementById('metals-'+type+'-inputs').innerHTML=metals.map(m=>`
+      <div class="metal-input-row">
+        <div class="metal-input-name">${m.name} <span class="metal-input-symbol">${m.symbol}</span></div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div class="form-group"><label>До фильтра</label><input id="hm-${m.key}-before" type="number" placeholder="мкг/м³" step="0.001" oninput="checkPDK('${m.key}')"></div>
+          <div class="form-group"><label>После фильтра</label><input id="hm-${m.key}-after" type="number" placeholder="мкг/м³" step="0.001" oninput="checkPDK('${m.key}')"></div>
+        </div>
+        <div id="hm-warn-${m.key}" style="display:none" class="exceed-warning"></div>
+        <div class="norm-label">ПДК сс: ${fmt(m.pdkSS,4)} мкг/м³</div>
+      </div>
+    `).join('');
+  });
+}
+function checkPDK(key){
+  const metal=METALS.find(m=>m.key===key);
+  const after=parseFloat(document.getElementById('hm-'+key+'-after')?.value)||0;
+  const warn=document.getElementById('hm-warn-'+key);
+  if(!warn||!metal)return;
+  const pct=pdkPct(after,metal.pdkSS);
+  if(after>0&&pct>80){
+    warn.style.display='';
+    warn.textContent=pct>100?`⛔ ПРЕВЫШЕНИЕ ПДК: ${fmt(pct,0)}% от нормы!`:`⚠ ${fmt(pct,0)}% от ПДК — близко к норме`;
+    warn.style.borderColor=pct>100?'var(--red)':'var(--yellow)';
+    warn.style.color=pct>100?'var(--red)':'var(--yellow)';
+  }else{warn.style.display='none';}
+}
+function saveMetals(){
+  const pipeId=document.getElementById('hm-pipe').value;
+  if(!pipeId){alert('Выберите трубу');return;}
+  const metals=METALS.map(m=>{
+    const b=document.getElementById('hm-'+m.key+'-before')?.value;
+    const a=document.getElementById('hm-'+m.key+'-after')?.value;
+    return{key:m.key,before:b,after:a};
+  }).filter(m=>m.before||m.after);
+  if(!metals.length){alert('Введите хотя бы одно значение');return;}
+  metalReadings.push({id:'mr-'+Date.now(),pipeId,dt:document.getElementById('hm-dt').value||new Date().toISOString(),metals});
+  save();closeModal('modal-metals');renderAll();
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportReport(){
+  const rows=[['Дата','Труба','Металл','Символ','Тип','До (мкг/м³)','После (мкг/м³)','Эффективность (%)','% от ПДК','Статус']];
+  metalReadings.forEach(r=>{
+    const pipe=pipes.find(p=>p.id===r.pipeId);
+    r.metals.forEach(m=>{
+      const metal=METALS.find(x=>x.key===m.key);
+      if(!metal)return;
+      const b=parseFloat(m.before)||0,a=parseFloat(m.after)||0;
+      const e=eff(b,a);
+      const pct=pdkPct(a,metal.pdkSS);
+      rows.push([new Date(r.dt).toLocaleString('ru-RU'),pipe?.name||'—',metal.name,metal.symbol,metal.type==='ferrous'?'Чёрная':'Цветная',fmt(b,4),fmt(a,4),fmt(e),fmt(pct,1),pct>100?'Превышение ПДК':pct>80?'Близко к ПДК':'Норма']);
+    });
+  });
+  measurements.forEach(m=>{
+    const pipe=pipes.find(p=>p.id===m.pipeId);
+    const e=eff(m.before,m.after);
+    rows.push([new Date(m.dt).toLocaleString('ru-RU'),pipe?.name||'—',GASES_MAP[m.gas]||m.gas,'',m.gas,fmt(m.before),fmt(m.after),fmt(e),'',e>90?'Норма':'Внимание']);
+  });
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='airguard_report_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+function printReport(){window.print();}
+
+// ============================================================
+// MODAL UTILS
+// ============================================================
+function openModal(id){
+  if(id==='modal-measurement'){
+    const sel=document.getElementById('m-pipe');
+    sel.innerHTML='<option value="">— выберите трубу —</option>'+pipes.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+    document.getElementById('m-dt').value=new Date().toISOString().slice(0,16);
+    document.getElementById('m-eff-preview').style.display='none';
+  }
+  if(id==='modal-metals'){
+    const sel=document.getElementById('hm-pipe');
+    sel.innerHTML='<option value="">— выберите трубу —</option>'+pipes.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+    document.getElementById('hm-dt').value=new Date().toISOString().slice(0,16);
+    buildMetalInputs();
+  }
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+
+// ============================================================
+// RENDER ALL
+// ============================================================
+function renderAll(){
+  renderKPI();
+  renderPipesTable();
+  renderGasMeasurements();
+  renderGasChart();
+  renderMetals();
+  renderFiltersPage();
+  renderReport();
+  renderAlerts();
+  renderCity();
+}
+
+renderAll();
+</script>
+</body>
+</html>
+HTMLEOF
+echo "Done"
